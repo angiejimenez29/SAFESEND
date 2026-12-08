@@ -22,7 +22,7 @@ from estilo import LETRA, MORADO, ROJO, TEXTO, VERDE, aplicar_estilo  # noqa: E4
 
 MAX_BYTES = 4  # para que quepa en la ventana (4 bytes = 8 bloques)
 BLOQUES_POR_FILA = 4
-COLOR_OK = "#3a3452"
+COLOR_OK = "#44494d"
 COLOR_ERROR = "#c2414b"
 COLOR_CORREGIDO = "#2f9e5b"
 ETIQUETAS = ["p1", "p2", "d1", "p3", "d2", "d3", "d4"]

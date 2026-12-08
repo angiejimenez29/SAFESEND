@@ -7,10 +7,10 @@ import ctypes
 import os
 import tkinter as tk
 from functools import partial
-from tkinter import ttk
+from tkinter import font, ttk
 
 import cifrado
-from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, LETRA, Tarjeta,
+from estilo import (FONDO, LILA, LILA_OSCURO, ROSA, TEXTO, VERDE, ROJO, LETRA, Tarjeta,
                     aplicar_estilo, caja_texto)
 from vista_chat import VistaChat
 from vista_hamming import VistaHamming
@@ -115,6 +115,20 @@ def dibujar_pluma(padre):
     return c
 
 
+def poner_logo(padre):
+    # si existe src/logo.png se usa esa imagen; si no, la pluma dibujada
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+    if not os.path.exists(ruta):
+        return dibujar_pluma(padre)
+    img = tk.PhotoImage(file=ruta)
+    # si la imagen es grande, se achica para que mida unos 44 px de alto
+    factor = max(1, -(-img.height() // 44))
+    img = img.subsample(factor, factor)
+    etiqueta = tk.Label(padre, image=img, bg=LILA)
+    etiqueta.imagen = img  # si no se guarda, Python la borra
+    return etiqueta
+
+
 def barra_oscura(ventana):
     # barra de título oscura en Windows; en otros sistemas no hace nada
     try:
@@ -146,6 +160,29 @@ def poner_cursores(raiz):
         raiz.option_add(clase + ".cursor", ruta("text.ani"))
 
 
+def estirar_pestanas(pestanas):
+    # reparte las pestañas a lo largo de todo el ancho de la ventana
+    letra = font.Font(family=LETRA, size=12, weight="bold")
+    estilo = ttk.Style(pestanas)
+    ultimo = [None]
+
+    def ajustar(evento=None):
+        ancho = pestanas.winfo_width()
+        if ancho <= 1 or ancho == ultimo[0]:
+            return
+        ultimo[0] = ancho
+        textos = [pestanas.tab(t, "text") for t in pestanas.tabs()]
+        n = len(textos)
+        # espacio que sobra, quitando el texto, el borde de la imagen (9 px por lado)
+        # y el margen de cada pestaña
+        libre = ancho - sum(letra.measure(t) + 2 * 9 for t in textos) - 2
+        relleno = max(libre // (2 * n), 12)
+        estilo.configure("TNotebook.Tab", padding=(relleno, 9))
+        estilo.map("TNotebook.Tab", padding=[("selected", (relleno, 9))])
+
+    pestanas.bind("<Configure>", ajustar, add="+")
+
+
 def main():
     raiz = tk.Tk()
     raiz.title("SafeSend")
@@ -158,8 +195,8 @@ def main():
     cabecera.pack(fill="x")
     marca = tk.Frame(cabecera, bg=LILA)
     marca.pack()
-    dibujar_pluma(marca).pack(side="left", padx=(0, 6))
-    tk.Label(marca, text="SAFESEND", bg=LILA, fg=LILA_OSCURO,
+    poner_logo(marca).pack(side="left", padx=(0, 6))
+    tk.Label(marca, text="SAFESEND", bg=LILA, fg=ROSA,
              font=(LETRA, 19, "bold")).pack(side="left")
     tk.Label(cabecera, text="Envío seguro y confiable de mensajes", bg=LILA,
              fg=TEXTO, font=(LETRA, 10)).pack()
@@ -173,6 +210,7 @@ def main():
         tarjeta.pack(fill="both", expand=True)
         Vista(tarjeta.cuerpo).pack(anchor="n")
         pestanas.add(fondo, text=nombre)
+    estirar_pestanas(pestanas)
 
     raiz.mainloop()
 

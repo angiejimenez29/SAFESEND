@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import chat_logica
-from estilo import (BLANCO, BORDE, CAMPO, FONDO, GRIS, LETRA, LILA_OSCURO, MORADO,
+from estilo import (BLANCO, BORDE, CAMPO, FONDO, GRIS, LETRA, LILA_OSCURO, MORADO, ROSA,
                     ROJO, TEXTO, VERDE, caja_texto)
 
 
@@ -149,7 +149,7 @@ class VistaChat(ttk.Frame):
     def _burbuja(self, i, info, y, ancho):
         c = self.chat
         mia = info["quien"] == "Angie"  # Angie a la derecha, Valery a la izquierda
-        color, letra = (MORADO, "white") if mia else (CAMPO, TEXTO)
+        color, letra = (ROSA, "white") if mia else (MORADO, "white")
         ancla = "ne" if mia else "nw"
         x = ancho - 22 if mia else 22
 
