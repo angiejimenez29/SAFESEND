@@ -31,32 +31,42 @@ def mezclar(c1, c2, t):
 
 def imagen_redondeada(ancho, alto, radio, relleno, fondo, borde=None, grosor=0,
                       solo_arriba=False, recta_arriba_izq=False):
-    """Dibuja un rectángulo con esquinas redondeadas pixel por pixel.
+    """Dibuja un rectángulo con esquinas redondeadas.
 
     Tkinter no tiene esquinas redondeadas, así que se usa esta imagen como
-    fondo de los botones, campos y pestañas (ttk la estira sin deformar las esquinas).
+    fondo de los botones, campos y pestañas. ttk estira la imagen repitiendo
+    (en mosaico) su parte central, así que conviene que la imagen sea grande:
+    si es chiquita, Windows tiene que dibujar miles de pedacitos en cada
+    repintado y la app se pone lenta.
     """
+    def color_en(x, y):
+        # distancia a la esquina más cercana (si estamos en una esquina)
+        cx = radio if x < radio else ancho - 1 - radio if x > ancho - 1 - radio else x
+        cy = radio if y < radio else alto - 1 - radio if y > alto - 1 - radio else y
+        if solo_arriba and y > radio:
+            cy = y
+        if recta_arriba_izq and x < radio and y < radio:
+            cx, cy = x, y
+        d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+        dentro = min(max(radio + 0.5 - d, 0), 1)  # suaviza el borde
+        color = relleno
+        if borde and d > radio - grosor:
+            color = borde
+        if borde and (x < grosor or x >= ancho - grosor or y < grosor or
+                      (y >= alto - grosor and not solo_arriba)):
+            color = borde
+        return mezclar(fondo, color, dentro)
+
+    def fila(y):
+        return "{" + " ".join(color_en(x, y) for x in range(ancho)) + "}"
+
     img = tk.PhotoImage(width=ancho, height=alto)
-    for y in range(alto):
-        fila = []
-        for x in range(ancho):
-            # distancia a la esquina más cercana (si estamos en una esquina)
-            cx = radio if x < radio else ancho - 1 - radio if x > ancho - 1 - radio else x
-            cy = radio if y < radio else alto - 1 - radio if y > alto - 1 - radio else y
-            if solo_arriba and y > radio:
-                cy = y
-            if recta_arriba_izq and x < radio and y < radio:
-                cx, cy = x, y
-            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-            dentro = min(max(radio + 0.5 - d, 0), 1)  # suaviza el borde
-            color = relleno
-            if borde and d > radio - grosor:
-                color = borde
-            if borde and (x < grosor or x >= ancho - grosor or y < grosor or
-                          (y >= alto - grosor and not solo_arriba)):
-                color = borde
-            fila.append(mezclar(fondo, color, dentro))
-        img.put("{" + " ".join(fila) + "}", to=(0, y))
+    margen = max(radio, grosor) + 1
+    # las filas de arriba y de abajo (esquinas) se calculan una por una
+    for y in list(range(margen)) + list(range(alto - margen, alto)):
+        img.put(fila(y), to=(0, y))
+    # las filas del medio son todas iguales: se calcula una y se repite
+    img.put(fila(margen), to=(0, margen, ancho, alto - margen))
     return img
 
 
@@ -66,15 +76,15 @@ def aplicar_estilo(raiz):
     for nombre in ("TkDefaultFont", "TkTextFont"):
         font.nametofont(nombre).configure(family=LETRA, size=11)
     img = {
-        "boton": imagen_redondeada(24, 24, 9, MORADO, BLANCO),
-        "boton2": imagen_redondeada(24, 24, 9, "#9466f0", BLANCO),
-        "boton3": imagen_redondeada(24, 24, 9, "#3a3350", BLANCO),
-        "campo": imagen_redondeada(24, 24, 8, CAMPO, BLANCO, BORDE, 2),
-        "campo2": imagen_redondeada(24, 24, 8, CAMPO, BLANCO, MORADO, 2),
-        "bloque": imagen_redondeada(30, 30, 9, BLANCO, BLANCO, BORDE, 2),
-        "pestana": imagen_redondeada(30, 24, 9, CAMPO, FONDO, solo_arriba=True),
-        "pestana2": imagen_redondeada(30, 24, 9, MORADO, FONDO, solo_arriba=True),
-        "tarjeta": imagen_redondeada(40, 40, 14, BLANCO, FONDO, BORDE, 2,
+        "boton": imagen_redondeada(160, 48, 9, MORADO, BLANCO),
+        "boton2": imagen_redondeada(160, 48, 9, "#9466f0", BLANCO),
+        "boton3": imagen_redondeada(160, 48, 9, "#3a3350", BLANCO),
+        "campo": imagen_redondeada(400, 120, 8, CAMPO, BLANCO, BORDE, 2),
+        "campo2": imagen_redondeada(400, 120, 8, CAMPO, BLANCO, MORADO, 2),
+        "bloque": imagen_redondeada(300, 200, 9, BLANCO, BLANCO, BORDE, 2),
+        "pestana": imagen_redondeada(160, 48, 9, CAMPO, FONDO, solo_arriba=True),
+        "pestana2": imagen_redondeada(160, 48, 9, MORADO, FONDO, solo_arriba=True),
+        "tarjeta": imagen_redondeada(600, 400, 14, BLANCO, FONDO, BORDE, 2,
                                      recta_arriba_izq=True),
     }
     raiz.imagenes = img  # si no se guardan, Python las borra
@@ -101,7 +111,7 @@ def aplicar_estilo(raiz):
 
     # botones
     st.element_create("boton", "image", img["boton"], ("disabled", img["boton3"]),
-                      ("active", img["boton2"]), border=9, sticky="nsew")
+                      ("active", img["boton2"]), border=9, sticky="nsew", width=24, height=24)
     st.layout("TButton", [("boton", {"sticky": "nsew", "children": [
         ("Button.padding", {"sticky": "nsew", "children": [
             ("Button.label", {"sticky": "nsew"})]})]})])
@@ -111,30 +121,33 @@ def aplicar_estilo(raiz):
 
     # campos de texto
     st.element_create("campo", "image", img["campo"], ("focus", img["campo2"]),
-                      border=8, sticky="nsew")
+                      border=8, sticky="nsew", width=24, height=24)
     st.layout("TEntry", [("campo", {"sticky": "nsew", "children": [
         ("Entry.padding", {"sticky": "nsew", "children": [
             ("Entry.textarea", {"sticky": "nsew"})]})]})])
     st.configure("TEntry", padding=(8, 2), foreground=TEXTO, insertcolor=TEXTO)
 
     # marco para las cajas grandes de texto
-    st.element_create("caja", "image", img["campo"], border=8, sticky="nsew")
+    st.element_create("caja", "image", img["campo"], border=8, sticky="nsew",
+                      width=24, height=24)
     st.layout("Caja.TFrame", [("caja", {"sticky": "nsew"})])
 
     # bloques de la vista de Angie
-    st.element_create("bloque", "image", img["bloque"], border=10, sticky="nsew")
+    st.element_create("bloque", "image", img["bloque"], border=10, sticky="nsew",
+                      width=30, height=30)
     st.layout("TLabelframe", [("bloque", {"sticky": "nsew"})])
     st.configure("TLabelframe", padding=4)
     st.configure("TLabelframe.Label", foreground=LILA_OSCURO, font=(LETRA, 10, "bold"))
 
     # tarjeta donde va cada pestaña
-    st.element_create("tarjeta", "image", img["tarjeta"], border=16, sticky="nsew")
+    st.element_create("tarjeta", "image", img["tarjeta"], border=16, sticky="nsew",
+                      width=40, height=40)
     st.layout("Tarjeta.TFrame", [("tarjeta", {"sticky": "nsew"})])
     st.configure("Tarjeta.TFrame", background=FONDO)
 
     # pestañas
     st.element_create("pestana", "image", img["pestana"], ("selected", img["pestana2"]),
-                      border=9, sticky="nsew")
+                      border=9, sticky="nsew", width=30, height=24)
     st.layout("TNotebook.Tab", [("pestana", {"sticky": "nsew", "children": [
         ("Notebook.padding", {"sticky": "nsew", "children": [
             ("Notebook.label", {"sticky": ""})]})]})])

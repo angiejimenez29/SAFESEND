@@ -4,6 +4,7 @@ Junta las partes en pestañas: chat seguro, cifrado y Hamming (de Angie).
 Se ejecuta con: py src/main.py
 """
 import ctypes
+import os
 import tkinter as tk
 from functools import partial
 from tkinter import ttk
@@ -125,11 +126,32 @@ def barra_oscura(ventana):
         pass
 
 
+def poner_cursores(raiz):
+    # cursores de Among Us (carpeta src/cursores, de rw-designer.com, dominio público)
+    carpeta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cursores")
+
+    def ruta(nombre):
+        return "@" + os.path.join(carpeta, nombre).replace("\\", "/")
+
+    try:
+        raiz.configure(cursor=ruta("normal.cur"))
+    except tk.TclError:
+        # fuera de Windows no se pueden usar archivos .cur
+        raiz.configure(cursor="heart")
+        return
+    # los widgets que se creen después toman estos cursores
+    for clase in ("*TButton", "*Button", "*TRadiobutton", "*TCheckbutton"):
+        raiz.option_add(clase + ".cursor", ruta("link.ani"))
+    for clase in ("*Text", "*TEntry"):
+        raiz.option_add(clase + ".cursor", ruta("text.ani"))
+
+
 def main():
     raiz = tk.Tk()
     raiz.title("SafeSend")
     centrar(raiz, 960, 720)
     aplicar_estilo(raiz)
+    poner_cursores(raiz)
     barra_oscura(raiz)
 
     cabecera = tk.Frame(raiz, bg=LILA, pady=6)
