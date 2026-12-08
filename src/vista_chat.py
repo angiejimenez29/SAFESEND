@@ -1,11 +1,10 @@
-"""Chat seguro entre Ana y Beto, con un espía escuchando el canal."""
+"""Chat seguro entre Angie y Valery, con un espía escuchando el canal."""
 import tkinter as tk
 from tkinter import ttk
 
 import chat_logica
-from estilo import BORDE, FONDO, LILA_OSCURO, ROJO, TEXTO, VERDE, caja_texto
-
-GRIS = "#e9e9eb"  # burbuja del que está a la izquierda
+from estilo import (BLANCO, BORDE, CAMPO, FONDO, GRIS, LETRA, LILA_OSCURO, MORADO,
+                    ROJO, TEXTO, VERDE, caja_texto)
 
 
 class VistaChat(ttk.Frame):
@@ -20,7 +19,7 @@ class VistaChat(ttk.Frame):
         ajustes = ttk.LabelFrame(self, padding=(12, 6))
         ajustes.pack(fill="x")
         ttk.Label(ajustes, text="⚙ Ajustes", foreground=LILA_OSCURO,
-                  font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 12))
+                  font=(LETRA, 11, "bold")).pack(side="left", padx=(0, 12))
         self.selector = crear_selector(ajustes)
         self.selector.clave.config(width=8)
         self.selector.pack(side="left")
@@ -48,8 +47,8 @@ class VistaChat(ttk.Frame):
         envio = ttk.Frame(izq)
         envio.pack(side="bottom", fill="x")
         ttk.Label(envio, text="Escribe:").pack(side="left")
-        self.quien = tk.StringVar(value="Ana")
-        for nombre in ("Ana", "Beto"):
+        self.quien = tk.StringVar(value="Angie")
+        for nombre in ("Angie", "Valery"):
             ttk.Radiobutton(envio, text=nombre, value=nombre,
                             variable=self.quien).pack(side="left", padx=2)
         ttk.Button(envio, text="Enviar", command=self.enviar).pack(side="right")
@@ -57,12 +56,12 @@ class VistaChat(ttk.Frame):
         self.entrada.pack(side="left", padx=6, fill="x", expand=True)
         self.entrada.bind("<Return>", lambda _: self.enviar())
 
-        telefono = tk.Frame(izq, bg="white", highlightthickness=1,
+        telefono = tk.Frame(izq, bg=BLANCO, highlightthickness=1,
                             highlightbackground=BORDE)
         telefono.pack(fill="both", expand=True, pady=(0, 8))
-        tk.Label(telefono, text="Ana  ⇄  Beto", bg=FONDO, fg=TEXTO, pady=6,
-                 font=("Segoe UI", 11, "bold")).pack(fill="x")
-        self.chat = tk.Canvas(telefono, bg="white", width=540, height=360,
+        tk.Label(telefono, text="Angie  ⇄  Valery", bg=CAMPO, fg=TEXTO, pady=6,
+                 font=(LETRA, 11, "bold")).pack(fill="x")
+        self.chat = tk.Canvas(telefono, bg=BLANCO, width=540, height=360,
                               highlightthickness=0)
         self.chat.pack(fill="both", expand=True)
         self.chat.bind("<Configure>", lambda _: self._redibujar())
@@ -71,7 +70,7 @@ class VistaChat(ttk.Frame):
         # ----- espía -----
         der = ttk.LabelFrame(cuerpo, padding=10)
         der.pack(side="left", fill="y", padx=(10, 0))
-        ttk.Label(der, text="El espía", font=("Segoe UI", 14, "bold"),
+        ttk.Label(der, text="El espía", font=(LETRA, 14, "bold"),
                   foreground=LILA_OSCURO).pack(anchor="w")
         ttk.Label(der, text="Último mensaje interceptado:").pack(anchor="w")
         marco, self.captura = caja_texto(der, height=3, width=30, wrap="word",
@@ -82,9 +81,9 @@ class VistaChat(ttk.Frame):
         self.btn_hackear.pack(pady=6)
         marco, self.intentos = caja_texto(der, height=7, width=30, wrap="none",
                                           state="disabled", font=("Consolas", 10))
-        self.intentos.tag_config("mejor", background="#ffe082")
+        self.intentos.tag_config("mejor", background=MORADO)
         self.veredicto = ttk.Label(der, text="", wraplength=250,
-                                   font=("Segoe UI", 10, "bold"))
+                                   font=(LETRA, 10, "bold"))
         self.veredicto.pack(anchor="w", pady=(0, 6))
         marco.pack(fill="both", expand=True)
 
@@ -149,15 +148,15 @@ class VistaChat(ttk.Frame):
 
     def _burbuja(self, i, info, y, ancho):
         c = self.chat
-        mia = info["quien"] == "Ana"  # Ana a la derecha, Beto a la izquierda
-        color, letra = (LILA_OSCURO, "white") if mia else (GRIS, "#111111")
+        mia = info["quien"] == "Angie"  # Angie a la derecha, Valery a la izquierda
+        color, letra = (MORADO, "white") if mia else (CAMPO, TEXTO)
         ancla = "ne" if mia else "nw"
         x = ancho - 22 if mia else 22
 
-        c.create_text(x, y, text=info["quien"], anchor=ancla, fill="#8e8e93",
-                      font=("Segoe UI", 8))
+        c.create_text(x, y, text=info["quien"], anchor=ancla, fill=GRIS,
+                      font=(LETRA, 8))
         texto = c.create_text(x, y + 25, text=info["final"], anchor=ancla, fill=letra,
-                              width=int(ancho * 0.65), font=("Segoe UI", 12))
+                              width=int(ancho * 0.65), font=(LETRA, 12))
         x1, y1, x2, y2 = c.bbox(texto)
         fondo = self._rectangulo_redondo(x1 - 12, y1 - 7, x2 + 12, y2 + 7, 18, color)
         c.tag_lower(fondo, texto)
@@ -167,10 +166,10 @@ class VistaChat(ttk.Frame):
         pie = y2 + 11
         borde = ancho - 12 if mia else 12
         enlace = c.create_text(borde, pie, text="ver qué pasó", anchor=ancla,
-                               fill=LILA_OSCURO, font=("Segoe UI", 8, "underline"))
+                               fill=LILA_OSCURO, font=(LETRA, 8, "underline"))
         ex1, _, ex2, ey2 = c.bbox(enlace)
         c.create_text(ex1 - 6 if mia else ex2 + 6, pie, text=estado, anchor=ancla,
-                      fill="#8e8e93" if bien else ROJO, font=("Segoe UI", 8, "bold"))
+                      fill=GRIS if bien else ROJO, font=(LETRA, 8, "bold"))
         c.tag_bind(enlace, "<Button-1>", lambda _: self.ver_detalle(i))
         c.tag_bind(enlace, "<Enter>", lambda _: c.config(cursor="hand2"))
         c.tag_bind(enlace, "<Leave>", lambda _: c.config(cursor=""))

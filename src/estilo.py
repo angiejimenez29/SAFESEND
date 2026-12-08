@@ -7,16 +7,19 @@ Se usa en main.py y también se puede usar en cualquier vista que se corra sola:
 import tkinter as tk
 from tkinter import font, ttk
 
-# colores
-LILA = "#d8c8ff"
-LILA_OSCURO = "#7c5cc4"
-FONDO = "#f4efff"
-BLANCO = "#fdfcff"
-MORADO = "#9d84e0"
-BORDE = "#d6caf7"
-TEXTO = "#4b3a5c"
-VERDE = "#2e7d32"
-ROJO = "#c62828"
+# colores (tema oscuro: negro con morado)
+FONDO = "#0f0d15"        # fondo de la ventana
+BLANCO = "#1a1724"       # fondo de las tarjetas (el nombre quedó del tema claro)
+CAMPO = "#252134"        # campos de texto y bloques
+BORDE = "#3b3454"
+LILA = "#201a33"         # cabecera
+LILA_OSCURO = "#b79cff"  # lila para títulos y enlaces
+MORADO = "#7c4ddb"       # botones, pestaña activa y burbujas
+TEXTO = "#f3f0fb"
+GRIS = "#9d96b3"         # texto secundario
+VERDE = "#6fdc8c"
+ROJO = "#ff7b7b"
+LETRA = "Bahnschrift"
 
 
 def mezclar(c1, c2, t):
@@ -61,35 +64,40 @@ def aplicar_estilo(raiz):
     raiz.configure(bg=FONDO)
     # letra un poco más grande en toda la app (campos de texto incluidos)
     for nombre in ("TkDefaultFont", "TkTextFont"):
-        font.nametofont(nombre).configure(family="Segoe UI", size=11)
+        font.nametofont(nombre).configure(family=LETRA, size=11)
     img = {
         "boton": imagen_redondeada(24, 24, 9, MORADO, BLANCO),
-        "boton2": imagen_redondeada(24, 24, 9, LILA_OSCURO, BLANCO),
-        "boton3": imagen_redondeada(24, 24, 9, "#dcd2f5", BLANCO),
-        "campo": imagen_redondeada(24, 24, 8, "#ffffff", BLANCO, BORDE, 2),
-        "campo2": imagen_redondeada(24, 24, 8, "#ffffff", BLANCO, MORADO, 2),
-        "bloque": imagen_redondeada(30, 30, 9, "#ffffff", BLANCO, "#e4d9ff", 2),
-        "pestana": imagen_redondeada(30, 24, 9, "#e9e0ff", FONDO, solo_arriba=True),
-        "pestana2": imagen_redondeada(30, 24, 9, LILA_OSCURO, FONDO, solo_arriba=True),
-        "tarjeta": imagen_redondeada(40, 40, 14, BLANCO, FONDO, LILA_OSCURO, 2,
+        "boton2": imagen_redondeada(24, 24, 9, "#9466f0", BLANCO),
+        "boton3": imagen_redondeada(24, 24, 9, "#3a3350", BLANCO),
+        "campo": imagen_redondeada(24, 24, 8, CAMPO, BLANCO, BORDE, 2),
+        "campo2": imagen_redondeada(24, 24, 8, CAMPO, BLANCO, MORADO, 2),
+        "bloque": imagen_redondeada(30, 30, 9, BLANCO, BLANCO, BORDE, 2),
+        "pestana": imagen_redondeada(30, 24, 9, CAMPO, FONDO, solo_arriba=True),
+        "pestana2": imagen_redondeada(30, 24, 9, MORADO, FONDO, solo_arriba=True),
+        "tarjeta": imagen_redondeada(40, 40, 14, BLANCO, FONDO, BORDE, 2,
                                      recta_arriba_izq=True),
     }
     raiz.imagenes = img  # si no se guardan, Python las borra
 
     st = ttk.Style(raiz)
     st.theme_use("clam")
-    st.configure(".", background=BLANCO, foreground=TEXTO, font=("Segoe UI", 11))
+    st.configure(".", background=BLANCO, foreground=TEXTO, font=(LETRA, 11))
     st.configure("TFrame", background=BLANCO)
     st.configure("TLabel", background=BLANCO, foreground=TEXTO)
     st.configure("TRadiobutton", background=BLANCO, foreground=TEXTO)
     st.map("TRadiobutton", background=[("active", BLANCO)],
-           indicatorcolor=[("selected", MORADO), ("!selected", "white")])
+           indicatorcolor=[("selected", MORADO), ("!selected", CAMPO)])
 
     st.configure("TCheckbutton", background=BLANCO, foreground=TEXTO)
     st.map("TCheckbutton", background=[("active", BLANCO)],
-           indicatorcolor=[("selected", MORADO), ("!selected", "white")])
-    st.configure("Horizontal.TScale", background=MORADO, troughcolor=LILA,
+           indicatorcolor=[("selected", MORADO), ("!selected", CAMPO)])
+    st.configure("Horizontal.TScale", background=MORADO, troughcolor=CAMPO,
                  bordercolor=BLANCO, lightcolor=MORADO, darkcolor=MORADO)
+
+    for control in ("TCheckbutton", "TRadiobutton"):
+        st.configure(control, indicatorbackground=CAMPO, indicatorforeground=TEXTO,
+                     upperbordercolor=BORDE, lowerbordercolor=BORDE)
+        st.map(control, indicatorbackground=[("selected", MORADO), ("!selected", CAMPO)])
 
     # botones
     st.element_create("boton", "image", img["boton"], ("disabled", img["boton3"]),
@@ -98,7 +106,7 @@ def aplicar_estilo(raiz):
         ("Button.padding", {"sticky": "nsew", "children": [
             ("Button.label", {"sticky": "nsew"})]})]})])
     st.configure("TButton", foreground="white", padding=(18, 5),
-                 font=("Segoe UI", 11, "bold"), anchor="center")
+                 font=(LETRA, 11, "bold"), anchor="center")
     st.map("TButton", foreground=[("disabled", "white")])
 
     # campos de texto
@@ -107,7 +115,7 @@ def aplicar_estilo(raiz):
     st.layout("TEntry", [("campo", {"sticky": "nsew", "children": [
         ("Entry.padding", {"sticky": "nsew", "children": [
             ("Entry.textarea", {"sticky": "nsew"})]})]})])
-    st.configure("TEntry", padding=(8, 2))
+    st.configure("TEntry", padding=(8, 2), foreground=TEXTO, insertcolor=TEXTO)
 
     # marco para las cajas grandes de texto
     st.element_create("caja", "image", img["campo"], border=8, sticky="nsew")
@@ -117,7 +125,7 @@ def aplicar_estilo(raiz):
     st.element_create("bloque", "image", img["bloque"], border=10, sticky="nsew")
     st.layout("TLabelframe", [("bloque", {"sticky": "nsew"})])
     st.configure("TLabelframe", padding=4)
-    st.configure("TLabelframe.Label", foreground=LILA_OSCURO, font=("Segoe UI", 10, "bold"))
+    st.configure("TLabelframe.Label", foreground=LILA_OSCURO, font=(LETRA, 10, "bold"))
 
     # tarjeta donde va cada pestaña
     st.element_create("tarjeta", "image", img["tarjeta"], border=16, sticky="nsew")
@@ -133,12 +141,14 @@ def aplicar_estilo(raiz):
     st.configure("TNotebook", background=FONDO, borderwidth=0, tabmargins=(2, 4, 0, 0),
                  bordercolor=FONDO, lightcolor=FONDO, darkcolor=FONDO)
     st.configure("TNotebook.Tab", background=FONDO, padding=(24, 9),
-                 font=("Segoe UI", 12, "bold"))
+                 font=(LETRA, 12, "bold"))
     st.map("TNotebook.Tab", foreground=[("selected", "white")],
            background=[("selected", FONDO)], expand=[("selected", (0, 0, 0, 0))],
            padding=[("selected", (24, 9))])
 
-    raiz.option_add("*Text.background", "white")
+    raiz.option_add("*Text.background", CAMPO)
+    raiz.option_add("*Text.insertBackground", TEXTO)
+    raiz.option_add("*Toplevel.background", FONDO)
     raiz.option_add("*Text.foreground", TEXTO)
     raiz.option_add("*Text.relief", "flat")
     raiz.option_add("*Text.borderWidth", 0)

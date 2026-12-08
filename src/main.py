@@ -3,12 +3,13 @@
 Junta las partes en pestañas: chat seguro, cifrado y Hamming (de Angie).
 Se ejecuta con: py src/main.py
 """
+import ctypes
 import tkinter as tk
 from functools import partial
 from tkinter import ttk
 
 import cifrado
-from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, Tarjeta,
+from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, LETRA, Tarjeta,
                     aplicar_estilo, caja_texto)
 from vista_chat import VistaChat
 from vista_hamming import VistaHamming
@@ -46,7 +47,7 @@ class VistaCifrado(ttk.Frame):
     def __init__(self, padre=None):
         super().__init__(padre, padding=12)
         ttk.Label(self, text="Cifrado César y Vigenère",
-                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
+                  font=(LETRA, 18, "bold")).pack(anchor="w")
         ttk.Label(self, text="Cada letra se mueve en el alfabeto: "
                   "C = (P + k) mod 26").pack(anchor="w")
 
@@ -54,7 +55,7 @@ class VistaCifrado(ttk.Frame):
         self.selector.pack(anchor="w", pady=8)
 
         ttk.Label(self, text="Texto:").pack(anchor="w")
-        marco, self.entrada = caja_texto(self, height=3, width=60, font=("Segoe UI", 12))
+        marco, self.entrada = caja_texto(self, height=3, width=60, font=(LETRA, 12))
         marco.pack(anchor="w")
 
         botones = ttk.Frame(self)
@@ -63,7 +64,7 @@ class VistaCifrado(ttk.Frame):
         ttk.Button(botones, text="Descifrar", command=self.descifrar).pack(side="left", padx=6)
 
         ttk.Label(self, text="Resultado:").pack(anchor="w")
-        marco, self.salida = caja_texto(self, height=3, width=60, font=("Segoe UI", 12),
+        marco, self.salida = caja_texto(self, height=3, width=60, font=(LETRA, 12),
                                         state="disabled")
         marco.pack(anchor="w")
         self.mensaje = ttk.Label(self, text="")
@@ -105,7 +106,7 @@ def dibujar_pluma(padre):
     c = tk.Canvas(padre, width=36, height=36, bg=LILA, highlightthickness=0)
     c.create_polygon(8, 28, 8, 18, 15, 9, 24, 4, 33, 3, 32, 12, 27, 21, 18, 27,
                      smooth=True, fill=LILA_OSCURO, outline="")
-    c.create_line(3, 34, 12, 25, 21, 15, 29, 7, smooth=True, fill="white", width=1.5)
+    c.create_line(3, 34, 12, 25, 21, 15, 29, 7, smooth=True, fill=TEXTO, width=1.5)
     c.create_line(3, 34, 10, 27, fill=LILA_OSCURO, width=2)
     for x1, y1, x2, y2 in [(14, 22, 12, 15), (19, 17, 18, 10), (24, 12, 23, 7),
                            (14, 22, 22, 22), (19, 17, 27, 16)]:
@@ -113,11 +114,23 @@ def dibujar_pluma(padre):
     return c
 
 
+def barra_oscura(ventana):
+    # barra de título oscura en Windows; en otros sistemas no hace nada
+    try:
+        ventana.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(ventana.winfo_id())
+        activar = ctypes.c_int(1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(activar), 4)
+    except (AttributeError, OSError):
+        pass
+
+
 def main():
     raiz = tk.Tk()
     raiz.title("SafeSend")
     centrar(raiz, 960, 720)
     aplicar_estilo(raiz)
+    barra_oscura(raiz)
 
     cabecera = tk.Frame(raiz, bg=LILA, pady=6)
     cabecera.pack(fill="x")
@@ -125,9 +138,9 @@ def main():
     marca.pack()
     dibujar_pluma(marca).pack(side="left", padx=(0, 6))
     tk.Label(marca, text="SAFESEND", bg=LILA, fg=LILA_OSCURO,
-             font=("Segoe UI", 19, "bold")).pack(side="left")
+             font=(LETRA, 19, "bold")).pack(side="left")
     tk.Label(cabecera, text="Envío seguro y confiable de mensajes", bg=LILA,
-             fg=TEXTO, font=("Segoe UI", 10)).pack()
+             fg=TEXTO, font=(LETRA, 10)).pack()
 
     pestanas = ttk.Notebook(raiz)
     pestanas.pack(fill="both", expand=True, padx=12, pady=(8, 10))
