@@ -1,6 +1,6 @@
 """Ventana principal del proyecto (Valery).
 
-Junta las partes en pestañas: chat seguro, cifrado, Hamming (de Angie) y el flujo completo.
+Junta las partes en pestañas: chat seguro, cifrado y Hamming (de Angie).
 Se ejecuta con: py src/main.py
 """
 import tkinter as tk
@@ -8,17 +8,10 @@ from functools import partial
 from tkinter import ttk
 
 import cifrado
-import hamming
-import ruido
 from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, Tarjeta,
                     aplicar_estilo, caja_texto)
 from vista_chat import VistaChat
-from vista_hamming import VistaHamming, COLOR_ERROR, COLOR_CORREGIDO
-
-
-def separar_bits(bits, n=7):
-    s = "".join(map(str, bits))
-    return " ".join(s[i:i + n] for i in range(0, len(s), n))
+from vista_hamming import VistaHamming
 
 
 class SelectorMetodo(ttk.Frame):
@@ -98,116 +91,6 @@ class VistaCifrado(ttk.Frame):
         self.mensaje.config(text="Listo.", foreground=VERDE)
 
 
-class VistaFlujo(ttk.Frame):
-    def __init__(self, padre=None):
-        super().__init__(padre, padding=12)
-        ttk.Label(self, text="Flujo completo del envío",
-                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(self, text="cifrar → codificar → ruido → corregir → descifrar").pack(anchor="w")
-
-        fila = ttk.Frame(self)
-        fila.pack(anchor="w", pady=(8, 0))
-        ttk.Label(fila, text="Mensaje:").pack(side="left")
-        self.entrada = ttk.Entry(fila, width=36)
-        self.entrada.pack(side="left", padx=6)
-
-        self.selector = SelectorMetodo(self)
-        self.selector.pack(anchor="w", pady=6)
-
-        fila = ttk.Frame(self)
-        fila.pack(anchor="w")
-        ttk.Label(fila, text="Ruido:").pack(side="left")
-        self.tipo_ruido = tk.StringVar(value="bloque")
-        for texto, valor in [("1 bit por bloque (se corrige)", "bloque"),
-                             ("Aleatorio 5% (puede fallar)", "prob"),
-                             ("Sin ruido", "nada")]:
-            ttk.Radiobutton(fila, text=texto, value=valor,
-                            variable=self.tipo_ruido).pack(side="left", padx=4)
-
-        ttk.Button(self, text="Enviar mensaje", command=self.enviar).pack(anchor="w", pady=8)
-
-        marco, self.texto = caja_texto(self, height=10, width=90, font=("Consolas", 11),
-                                       wrap="word", state="disabled")
-        self.texto.tag_config("titulo", font=("Segoe UI", 11, "bold"))
-        self.texto.tag_config("error", background=COLOR_ERROR)
-        self.texto.tag_config("corregido", background=COLOR_CORREGIDO)
-        marco.pack(fill="both", expand=True)
-
-        self.resultado = ttk.Label(self, text="", font=("Segoe UI", 13, "bold"),
-                                   wraplength=750)
-        self.resultado.pack(anchor="w", pady=6)
-
-    def escribir(self, titulo, contenido, marcados=(), tag=None):
-        self.texto.insert("end", titulo + "\n", "titulo")
-        if marcados:
-            # se escribe bit por bit para pintar los que cambiaron
-            for i, b in enumerate(contenido):
-                if i > 0 and i % 7 == 0:
-                    self.texto.insert("end", " ")
-                self.texto.insert("end", str(b), tag if i in marcados else ())
-        else:
-            self.texto.insert("end", contenido)
-        self.texto.insert("end", "\n\n")
-
-    def enviar(self):
-        mensaje = self.entrada.get()
-        metodo, clave = self.selector.valores()
-        if not mensaje:
-            self.resultado.config(text="Escribe un mensaje.", foreground=ROJO)
-            return
-        try:
-            texto_cifrado = cifrado.cifrar(mensaje, metodo, clave)
-        except ValueError:
-            self.resultado.config(text="Clave inválida.", foreground=ROJO)
-            return
-
-        # lo que se envía
-        enviado = hamming.codificar(hamming.texto_a_bits(texto_cifrado))
-
-        # lo que pasa en el camino
-        tipo = self.tipo_ruido.get()
-        if tipo == "bloque":
-            recibido, danados = ruido.ruido_por_bloque(enviado)
-        elif tipo == "prob":
-            recibido, danados = ruido.ruido_probabilidad(enviado, 0.05)
-        else:
-            recibido, danados = list(enviado), []
-
-        # lo que hace el que recibe
-        datos, n_corregidos = hamming.decodificar(recibido)
-        corregidos = set()
-        for k in range(0, len(recibido), 7):
-            _, pos = hamming.decodificar_bloque(recibido[k:k + 7])
-            if pos:
-                corregidos.add(k + pos - 1)
-        texto_recibido = hamming.bits_a_texto(datos)
-        try:
-            final = cifrado.descifrar(texto_recibido, metodo, clave)
-        except ValueError:
-            final = texto_recibido
-
-        self.texto.config(state="normal")
-        self.texto.delete("1.0", "end")
-        self.escribir("1. Mensaje original", mensaje)
-        self.escribir("2. Cifrado", texto_cifrado)
-        self.escribir(f"3. Bits codificados con Hamming ({len(enviado)} bits)",
-                      separar_bits(enviado))
-        self.escribir(f"4. Bits recibidos: {len(danados)} dañados (rojo)",
-                      recibido, set(danados), "error")
-        self.escribir(f"5. Bits corregidos: {n_corregidos} bloques (verde)",
-                      hamming.codificar(datos), corregidos, "corregido")
-        self.escribir("6. Texto recibido (cifrado)", texto_recibido)
-        self.escribir("7. Mensaje descifrado", final)
-        self.texto.config(state="disabled")
-
-        if final == mensaje:
-            self.resultado.config(text=f"Llegó bien: «{final}»", foreground=VERDE)
-        else:
-            self.resultado.config(text=f"Llegó dañado: «{final}». Hubo 2 o más errores "
-                                  "en un mismo bloque y Hamming(7,4) solo corrige 1.",
-                                  foreground=ROJO)
-
-
 def centrar(ventana, ancho, alto):
     # tamaño fijo (sin pasarse de la pantalla) y en el centro
     ancho = min(ancho, ventana.winfo_screenwidth() - 40)
@@ -249,8 +132,7 @@ def main():
     pestanas = ttk.Notebook(raiz)
     pestanas.pack(fill="both", expand=True, padx=12, pady=(8, 10))
     for Vista, nombre in [(partial(VistaChat, crear_selector=SelectorMetodo), "Chat"),
-                          (VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)"),
-                          (VistaFlujo, "Flujo completo")]:
+                          (VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)")]:
         fondo = tk.Frame(pestanas, bg=FONDO)
         tarjeta = Tarjeta(fondo)
         tarjeta.pack(fill="both", expand=True)
