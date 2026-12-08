@@ -18,12 +18,13 @@ from tkinter import ttk
 
 sys.path.insert(0, os.path.dirname(__file__))
 import hamming  # noqa: E402
+from estilo import LETRA, MORADO, ROJO, TEXTO, VERDE, aplicar_estilo  # noqa: E402
 
-MAX_BYTES = 8  # para que quepa en pantalla (8 bytes = 16 bloques)
+MAX_BYTES = 4  # para que quepa en la ventana (4 bytes = 8 bloques)
 BLOQUES_POR_FILA = 4
-COLOR_OK = "#e8e8e8"
-COLOR_ERROR = "#ff8a80"
-COLOR_CORREGIDO = "#81c784"
+COLOR_OK = "#44494d"
+COLOR_ERROR = "#c2414b"
+COLOR_CORREGIDO = "#2f9e5b"
 ETIQUETAS = ["p1", "p2", "d1", "p3", "d2", "d3", "d4"]
 
 
@@ -40,7 +41,7 @@ class VistaHamming(ttk.Frame):
     # ---------- Interfaz ----------
     def _construir(self):
         ttk.Label(self, text="Codificación Hamming(7,4)",
-                  font=("Segoe UI", 16, "bold")).pack(anchor="w")
+                  font=(LETRA, 16, "bold")).pack(anchor="w")
         ttk.Label(self, text="Cada 4 bits de datos se envían con 3 bits de "
                   "paridad (p1, p2, p3). Corrige 1 error por bloque.").pack(anchor="w")
 
@@ -48,7 +49,6 @@ class VistaHamming(ttk.Frame):
         fila.pack(fill="x", pady=8)
         ttk.Label(fila, text=f"Mensaje (máx. {MAX_BYTES} bytes):").pack(side="left")
         self.entrada = ttk.Entry(fila, width=24)
-        self.entrada.insert(0, "Hola")
         self.entrada.pack(side="left", padx=6)
         ttk.Button(fila, text="Codificar", command=self.codificar).pack(side="left")
 
@@ -56,7 +56,6 @@ class VistaHamming(ttk.Frame):
         self.info_bits.pack(anchor="w")
 
         self.marco_bits = ttk.Frame(self)
-        self.marco_bits.pack(fill="x", pady=8)
 
         acciones = ttk.Frame(self)
         acciones.pack(fill="x")
@@ -74,9 +73,10 @@ class VistaHamming(ttk.Frame):
                             "Verde: bit corregido   (clic en un bit para voltearlo)")
         leyenda.pack(anchor="w", pady=(8, 0))
 
-        self.resultado = ttk.Label(self, text="", font=("Segoe UI", 12, "bold"),
+        self.resultado = ttk.Label(self, text="", font=(LETRA, 12, "bold"),
                                    wraplength=640, justify="left")
-        self.resultado.pack(anchor="w", pady=8)
+        self.resultado.pack(anchor="w", pady=4)
+        self.marco_bits.pack(fill="x")
 
     # ---------- Acciones ----------
     def codificar(self):
@@ -134,12 +134,12 @@ class VistaHamming(ttk.Frame):
         if recuperado == self.original:
             self.resultado.config(
                 text=f"Mensaje recuperado: «{recuperado}»  ({n} bloques corregidos)",
-                foreground="#2e7d32")
+                foreground=VERDE)
         else:
             self.resultado.config(
                 text=f"Mensaje recuperado: «{recuperado}»  - no coincide con el "
                      f"original. Hamming(7,4) solo corrige 1 error por bloque.",
-                foreground="#c62828")
+                foreground=ROJO)
 
     # ---------- Dibujo ----------
     def _dibujar(self):
@@ -160,9 +160,10 @@ class VistaHamming(ttk.Frame):
                     color = COLOR_OK
                 celda = ttk.Frame(caja)
                 celda.grid(row=0, column=j)
-                ttk.Label(celda, text=ETIQUETAS[j], font=("Segoe UI", 7)).pack()
+                ttk.Label(celda, text=ETIQUETAS[j], font=(LETRA, 7)).pack()
                 btn = tk.Button(celda, text=str(self.recibido[i]), width=2,
-                                bg=color, relief="flat",
+                                bg=color, fg=TEXTO, activebackground=MORADO,
+                                activeforeground=TEXTO, relief="flat",
                                 command=lambda i=i: self.voltear(i))
                 btn.pack()
                 self.botones.append(btn)
@@ -171,11 +172,13 @@ class VistaHamming(ttk.Frame):
 if __name__ == "__main__":
     raiz = tk.Tk()
     raiz.title("Hamming(7,4)")
+    aplicar_estilo(raiz)
     VistaHamming(raiz).pack(fill="both", expand=True)
     raiz.mainloop()
 if __name__ == "__main__":
     raiz = tk.Tk()
     raiz.title("Hamming(7,4)")
+    aplicar_estilo(raiz)
     import estilo
     estilo.aplicar_estilo(raiz)
     VistaHamming(raiz).pack(fill="both", expand=True)

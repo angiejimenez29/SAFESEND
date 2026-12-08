@@ -1,22 +1,19 @@
 """Ventana principal del proyecto (Valery).
 
-Junta las tres partes en pestañas: cifrado, Hamming (de Angie) y el flujo completo.
+Junta las partes en pestañas: chat seguro, cifrado y Hamming (de Angie).
 Se ejecuta con: py src/main.py
 """
+import ctypes
+import os
 import tkinter as tk
-from tkinter import ttk
+from functools import partial
+from tkinter import font, ttk
 
 import cifrado
-import hamming
-import ruido
-from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, Tarjeta,
+from estilo import (FONDO, LILA, LILA_OSCURO, ROSA, TEXTO, VERDE, ROJO, LETRA, Tarjeta,
                     aplicar_estilo, caja_texto)
-from vista_hamming import VistaHamming, COLOR_ERROR, COLOR_CORREGIDO
-
-
-def separar_bits(bits, n=7):
-    s = "".join(map(str, bits))
-    return " ".join(s[i:i + n] for i in range(0, len(s), n))
+from vista_chat import VistaChat
+from vista_hamming import VistaHamming
 
 
 class SelectorMetodo(ttk.Frame):
@@ -51,7 +48,7 @@ class VistaCifrado(ttk.Frame):
     def __init__(self, padre=None):
         super().__init__(padre, padding=12)
         ttk.Label(self, text="Cifrado César y Vigenère",
-                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
+                  font=(LETRA, 18, "bold")).pack(anchor="w")
         ttk.Label(self, text="Cada letra se mueve en el alfabeto: "
                   "C = (P + k) mod 26").pack(anchor="w")
 
@@ -59,8 +56,7 @@ class VistaCifrado(ttk.Frame):
         self.selector.pack(anchor="w", pady=8)
 
         ttk.Label(self, text="Texto:").pack(anchor="w")
-        marco, self.entrada = caja_texto(self, height=3, width=60, font=("Segoe UI", 12))
-        self.entrada.insert("1.0", "Nota final: 18")
+        marco, self.entrada = caja_texto(self, height=3, width=60, font=(LETRA, 12))
         marco.pack(anchor="w")
 
         botones = ttk.Frame(self)
@@ -69,7 +65,7 @@ class VistaCifrado(ttk.Frame):
         ttk.Button(botones, text="Descifrar", command=self.descifrar).pack(side="left", padx=6)
 
         ttk.Label(self, text="Resultado:").pack(anchor="w")
-        marco, self.salida = caja_texto(self, height=3, width=60, font=("Segoe UI", 12),
+        marco, self.salida = caja_texto(self, height=3, width=60, font=(LETRA, 12),
                                         state="disabled")
         marco.pack(anchor="w")
         self.mensaje = ttk.Label(self, text="")
@@ -97,139 +93,124 @@ class VistaCifrado(ttk.Frame):
         self.mensaje.config(text="Listo.", foreground=VERDE)
 
 
-class VistaFlujo(ttk.Frame):
-    def __init__(self, padre=None):
-        super().__init__(padre, padding=12)
-        ttk.Label(self, text="Flujo completo del envío",
-                  font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(self, text="cifrar → codificar → ruido → corregir → descifrar").pack(anchor="w")
+def centrar(ventana, ancho, alto):
+    # tamaño fijo (sin pasarse de la pantalla) y en el centro
+    ancho = min(ancho, ventana.winfo_screenwidth() - 40)
+    alto = min(alto, ventana.winfo_screenheight() - 100)
+    x = (ventana.winfo_screenwidth() - ancho) // 2
+    y = max((ventana.winfo_screenheight() - alto) // 2 - 30, 0)
+    ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
 
-        fila = ttk.Frame(self)
-        fila.pack(anchor="w", pady=(8, 0))
-        ttk.Label(fila, text="Mensaje:").pack(side="left")
-        self.entrada = ttk.Entry(fila, width=36)
-        self.entrada.insert(0, "Hola Angie")
-        self.entrada.pack(side="left", padx=6)
 
-        self.selector = SelectorMetodo(self)
-        self.selector.pack(anchor="w", pady=6)
+def dibujar_pluma(padre):
+    # logo: una pluma inclinada, con su cañón y las barbas
+    c = tk.Canvas(padre, width=36, height=36, bg=LILA, highlightthickness=0)
+    c.create_polygon(8, 28, 8, 18, 15, 9, 24, 4, 33, 3, 32, 12, 27, 21, 18, 27,
+                     smooth=True, fill=LILA_OSCURO, outline="")
+    c.create_line(3, 34, 12, 25, 21, 15, 29, 7, smooth=True, fill=TEXTO, width=1.5)
+    c.create_line(3, 34, 10, 27, fill=LILA_OSCURO, width=2)
+    for x1, y1, x2, y2 in [(14, 22, 12, 15), (19, 17, 18, 10), (24, 12, 23, 7),
+                           (14, 22, 22, 22), (19, 17, 27, 16)]:
+        c.create_line(x1, y1, x2, y2, fill=LILA)
+    return c
 
-        fila = ttk.Frame(self)
-        fila.pack(anchor="w")
-        ttk.Label(fila, text="Ruido:").pack(side="left")
-        self.tipo_ruido = tk.StringVar(value="bloque")
-        for texto, valor in [("1 bit por bloque (se corrige)", "bloque"),
-                             ("Aleatorio 5% (puede fallar)", "prob"),
-                             ("Sin ruido", "nada")]:
-            ttk.Radiobutton(fila, text=texto, value=valor,
-                            variable=self.tipo_ruido).pack(side="left", padx=4)
 
-        ttk.Button(self, text="Enviar mensaje", command=self.enviar).pack(anchor="w", pady=8)
+def poner_logo(padre):
+    # si existe src/logo.png se usa esa imagen; si no, la pluma dibujada
+    ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.png")
+    if not os.path.exists(ruta):
+        return dibujar_pluma(padre)
+    img = tk.PhotoImage(file=ruta)
+    # si la imagen es grande, se achica para que mida unos 44 px de alto
+    factor = max(1, -(-img.height() // 44))
+    img = img.subsample(factor, factor)
+    etiqueta = tk.Label(padre, image=img, bg=LILA)
+    etiqueta.imagen = img  # si no se guarda, Python la borra
+    return etiqueta
 
-        marco, self.texto = caja_texto(self, height=16, width=90, font=("Consolas", 11),
-                                       wrap="word", state="disabled")
-        self.texto.tag_config("titulo", font=("Segoe UI", 11, "bold"))
-        self.texto.tag_config("error", background=COLOR_ERROR)
-        self.texto.tag_config("corregido", background=COLOR_CORREGIDO)
-        marco.pack(fill="both", expand=True)
 
-        self.resultado = ttk.Label(self, text="", font=("Segoe UI", 13, "bold"),
-                                   wraplength=750)
-        self.resultado.pack(anchor="w", pady=6)
+def barra_oscura(ventana):
+    # barra de título oscura en Windows; en otros sistemas no hace nada
+    try:
+        ventana.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(ventana.winfo_id())
+        activar = ctypes.c_int(1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(activar), 4)
+    except (AttributeError, OSError):
+        pass
 
-    def escribir(self, titulo, contenido, marcados=(), tag=None):
-        self.texto.insert("end", titulo + "\n", "titulo")
-        if marcados:
-            # se escribe bit por bit para pintar los que cambiaron
-            for i, b in enumerate(contenido):
-                if i > 0 and i % 7 == 0:
-                    self.texto.insert("end", " ")
-                self.texto.insert("end", str(b), tag if i in marcados else ())
-        else:
-            self.texto.insert("end", contenido)
-        self.texto.insert("end", "\n\n")
 
-    def enviar(self):
-        mensaje = self.entrada.get()
-        metodo, clave = self.selector.valores()
-        if not mensaje:
-            self.resultado.config(text="Escribe un mensaje.", foreground=ROJO)
+def poner_cursores(raiz):
+    # cursores de Among Us (carpeta src/cursores, de rw-designer.com, dominio público)
+    carpeta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cursores")
+
+    def ruta(nombre):
+        return "@" + os.path.join(carpeta, nombre).replace("\\", "/")
+
+    try:
+        raiz.configure(cursor=ruta("normal.cur"))
+    except tk.TclError:
+        # fuera de Windows no se pueden usar archivos .cur
+        raiz.configure(cursor="heart")
+        return
+    # los widgets que se creen después toman estos cursores
+    for clase in ("*TButton", "*Button", "*TRadiobutton", "*TCheckbutton"):
+        raiz.option_add(clase + ".cursor", ruta("link.ani"))
+    for clase in ("*Text", "*TEntry"):
+        raiz.option_add(clase + ".cursor", ruta("text.ani"))
+
+
+def estirar_pestanas(pestanas):
+    # reparte las pestañas a lo largo de todo el ancho de la ventana
+    letra = font.Font(family=LETRA, size=12, weight="bold")
+    estilo = ttk.Style(pestanas)
+    ultimo = [None]
+
+    def ajustar(evento=None):
+        ancho = pestanas.winfo_width()
+        if ancho <= 1 or ancho == ultimo[0]:
             return
-        try:
-            texto_cifrado = cifrado.cifrar(mensaje, metodo, clave)
-        except ValueError:
-            self.resultado.config(text="Clave inválida.", foreground=ROJO)
-            return
+        ultimo[0] = ancho
+        textos = [pestanas.tab(t, "text") for t in pestanas.tabs()]
+        n = len(textos)
+        # espacio que sobra, quitando el texto, el borde de la imagen (9 px por lado)
+        # y el margen de cada pestaña
+        libre = ancho - sum(letra.measure(t) + 2 * 9 for t in textos) - 2
+        relleno = max(libre // (2 * n), 12)
+        estilo.configure("TNotebook.Tab", padding=(relleno, 9))
+        estilo.map("TNotebook.Tab", padding=[("selected", (relleno, 9))])
 
-        # lo que se envía
-        enviado = hamming.codificar(hamming.texto_a_bits(texto_cifrado))
-
-        # lo que pasa en el camino
-        tipo = self.tipo_ruido.get()
-        if tipo == "bloque":
-            recibido, danados = ruido.ruido_por_bloque(enviado)
-        elif tipo == "prob":
-            recibido, danados = ruido.ruido_probabilidad(enviado, 0.05)
-        else:
-            recibido, danados = list(enviado), []
-
-        # lo que hace el que recibe
-        datos, n_corregidos = hamming.decodificar(recibido)
-        corregidos = set()
-        for k in range(0, len(recibido), 7):
-            _, pos = hamming.decodificar_bloque(recibido[k:k + 7])
-            if pos:
-                corregidos.add(k + pos - 1)
-        texto_recibido = hamming.bits_a_texto(datos)
-        try:
-            final = cifrado.descifrar(texto_recibido, metodo, clave)
-        except ValueError:
-            final = texto_recibido
-
-        self.texto.config(state="normal")
-        self.texto.delete("1.0", "end")
-        self.escribir("1. Mensaje original", mensaje)
-        self.escribir("2. Cifrado", texto_cifrado)
-        self.escribir(f"3. Bits codificados con Hamming ({len(enviado)} bits)",
-                      separar_bits(enviado))
-        self.escribir(f"4. Bits recibidos: {len(danados)} dañados (rojo)",
-                      recibido, set(danados), "error")
-        self.escribir(f"5. Bits corregidos: {n_corregidos} bloques (verde)",
-                      hamming.codificar(datos), corregidos, "corregido")
-        self.escribir("6. Texto recibido (cifrado)", texto_recibido)
-        self.escribir("7. Mensaje descifrado", final)
-        self.texto.config(state="disabled")
-
-        if final == mensaje:
-            self.resultado.config(text=f"Llegó bien: «{final}»", foreground=VERDE)
-        else:
-            self.resultado.config(text=f"Llegó dañado: «{final}». Hubo 2 o más errores "
-                                  "en un mismo bloque y Hamming(7,4) solo corrige 1.",
-                                  foreground=ROJO)
+    pestanas.bind("<Configure>", ajustar, add="+")
 
 
 def main():
     raiz = tk.Tk()
-    raiz.title("Envío seguro y confiable de mensajes")
-    raiz.geometry("940x900")
+    raiz.title("SafeSend")
+    centrar(raiz, 960, 720)
     aplicar_estilo(raiz)
+    poner_cursores(raiz)
+    barra_oscura(raiz)
 
-    cabecera = tk.Frame(raiz, bg=LILA, pady=16)
+    cabecera = tk.Frame(raiz, bg=LILA, pady=6)
     cabecera.pack(fill="x")
+    marca = tk.Frame(cabecera, bg=LILA)
+    marca.pack()
+    poner_logo(marca).pack(side="left", padx=(0, 6))
+    tk.Label(marca, text="SAFESEND", bg=LILA, fg=ROSA,
+             font=(LETRA, 19, "bold")).pack(side="left")
     tk.Label(cabecera, text="Envío seguro y confiable de mensajes", bg=LILA,
-             fg=LILA_OSCURO, font=("Segoe UI", 24, "bold")).pack()
-    tk.Label(cabecera, text="Matemática Discreta  ·  Valery y Angie", bg=LILA,
-             fg=TEXTO, font=("Segoe UI", 12)).pack()
+             fg=TEXTO, font=(LETRA, 10)).pack()
 
     pestanas = ttk.Notebook(raiz)
-    pestanas.pack(fill="both", expand=True, padx=16, pady=(12, 16))
-    for Vista, nombre in [(VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)"),
-                          (VistaFlujo, "Flujo completo")]:
+    pestanas.pack(fill="both", expand=True, padx=12, pady=(8, 10))
+    for Vista, nombre in [(partial(VistaChat, crear_selector=SelectorMetodo), "Chat"),
+                          (VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)")]:
         fondo = tk.Frame(pestanas, bg=FONDO)
         tarjeta = Tarjeta(fondo)
         tarjeta.pack(fill="both", expand=True)
         Vista(tarjeta.cuerpo).pack(anchor="n")
         pestanas.add(fondo, text=nombre)
+    estirar_pestanas(pestanas)
 
     raiz.mainloop()
 
