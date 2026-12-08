@@ -16,22 +16,24 @@ class VistaChat(ttk.Frame):
         self._construir(crear_selector)
 
     def _construir(self, crear_selector):
-        arriba = ttk.Frame(self)
-        arriba.pack(fill="x")
-        self.selector = crear_selector(arriba)
-        self.selector.pack(anchor="w")
+        # ----- barra de ajustes -----
+        ajustes = ttk.LabelFrame(self, padding=(12, 6))
+        ajustes.pack(fill="x")
+        ttk.Label(ajustes, text="⚙ Ajustes", foreground=LILA_OSCURO,
+                  font=("Segoe UI", 11, "bold")).pack(side="left", padx=(0, 12))
+        self.selector = crear_selector(ajustes)
+        self.selector.clave.config(width=8)
+        self.selector.pack(side="left")
 
-        canal = ttk.Frame(arriba)
-        canal.pack(anchor="w", pady=(6, 0))
-        ttk.Label(canal, text="Mala señal:").pack(side="left")
-        self.ruido = tk.DoubleVar(value=2.0)
-        ttk.Scale(canal, from_=0, to=8, variable=self.ruido, length=180,
-                  command=lambda _: self._mostrar_ruido()).pack(side="left", padx=6)
-        self.etiqueta_ruido = ttk.Label(canal, width=14)
-        self.etiqueta_ruido.pack(side="left")
         self.usar_hamming = tk.BooleanVar(value=True)
-        ttk.Checkbutton(canal, text="Proteger con Hamming",
-                        variable=self.usar_hamming).pack(side="left", padx=8)
+        ttk.Checkbutton(ajustes, text="Hamming",
+                        variable=self.usar_hamming).pack(side="right")
+        self.ruido = tk.DoubleVar(value=2.0)
+        self.etiqueta_ruido = ttk.Label(ajustes, width=5)
+        self.etiqueta_ruido.pack(side="right", padx=(4, 10))
+        ttk.Scale(ajustes, from_=0, to=8, variable=self.ruido, length=100,
+                  command=lambda _: self._mostrar_ruido()).pack(side="right")
+        ttk.Label(ajustes, text="Mala señal:").pack(side="right", padx=(0, 6))
         self._mostrar_ruido()
 
         cuerpo = ttk.Frame(self)
@@ -87,7 +89,7 @@ class VistaChat(ttk.Frame):
         marco.pack(fill="both", expand=True)
 
     def _mostrar_ruido(self):
-        self.etiqueta_ruido.config(text=f"{self.ruido.get():.1f}% de bits")
+        self.etiqueta_ruido.config(text=f"{self.ruido.get():.1f}%")
 
     @staticmethod
     def _poner(caja, texto):
