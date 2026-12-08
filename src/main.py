@@ -217,17 +217,33 @@ def centrar(ventana, ancho, alto):
     ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
 
 
+def dibujar_pluma(padre):
+    # logo: una pluma inclinada, con su cañón y las barbas
+    c = tk.Canvas(padre, width=36, height=36, bg=LILA, highlightthickness=0)
+    c.create_polygon(8, 28, 8, 18, 15, 9, 24, 4, 33, 3, 32, 12, 27, 21, 18, 27,
+                     smooth=True, fill=LILA_OSCURO, outline="")
+    c.create_line(3, 34, 12, 25, 21, 15, 29, 7, smooth=True, fill="white", width=1.5)
+    c.create_line(3, 34, 10, 27, fill=LILA_OSCURO, width=2)
+    for x1, y1, x2, y2 in [(14, 22, 12, 15), (19, 17, 18, 10), (24, 12, 23, 7),
+                           (14, 22, 22, 22), (19, 17, 27, 16)]:
+        c.create_line(x1, y1, x2, y2, fill=LILA)
+    return c
+
+
 def main():
     raiz = tk.Tk()
-    raiz.title("Envío seguro y confiable de mensajes")
+    raiz.title("SafeSend")
     centrar(raiz, 960, 720)
     aplicar_estilo(raiz)
 
     cabecera = tk.Frame(raiz, bg=LILA, pady=6)
     cabecera.pack(fill="x")
+    marca = tk.Frame(cabecera, bg=LILA)
+    marca.pack()
+    dibujar_pluma(marca).pack(side="left", padx=(0, 6))
+    tk.Label(marca, text="SAFESEND", bg=LILA, fg=LILA_OSCURO,
+             font=("Segoe UI", 19, "bold")).pack(side="left")
     tk.Label(cabecera, text="Envío seguro y confiable de mensajes", bg=LILA,
-             fg=LILA_OSCURO, font=("Segoe UI", 17, "bold")).pack()
-    tk.Label(cabecera, text="Matemática Discreta  ·  Valery y Angie", bg=LILA,
              fg=TEXTO, font=("Segoe UI", 10)).pack()
 
     pestanas = ttk.Notebook(raiz)
