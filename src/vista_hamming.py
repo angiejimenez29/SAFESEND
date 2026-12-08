@@ -19,7 +19,7 @@ from tkinter import ttk
 sys.path.insert(0, os.path.dirname(__file__))
 import hamming  # noqa: E402
 
-MAX_BYTES = 8  # para que quepa en pantalla (8 bytes = 16 bloques)
+MAX_BYTES = 4  # para que quepa en la ventana (4 bytes = 8 bloques)
 BLOQUES_POR_FILA = 4
 COLOR_OK = "#e8e8e8"
 COLOR_ERROR = "#ff8a80"
@@ -48,7 +48,6 @@ class VistaHamming(ttk.Frame):
         fila.pack(fill="x", pady=8)
         ttk.Label(fila, text=f"Mensaje (máx. {MAX_BYTES} bytes):").pack(side="left")
         self.entrada = ttk.Entry(fila, width=24)
-        self.entrada.insert(0, "Hola")
         self.entrada.pack(side="left", padx=6)
         ttk.Button(fila, text="Codificar", command=self.codificar).pack(side="left")
 
@@ -56,7 +55,6 @@ class VistaHamming(ttk.Frame):
         self.info_bits.pack(anchor="w")
 
         self.marco_bits = ttk.Frame(self)
-        self.marco_bits.pack(fill="x", pady=8)
 
         acciones = ttk.Frame(self)
         acciones.pack(fill="x")
@@ -76,7 +74,8 @@ class VistaHamming(ttk.Frame):
 
         self.resultado = ttk.Label(self, text="", font=("Segoe UI", 12, "bold"),
                                    wraplength=640, justify="left")
-        self.resultado.pack(anchor="w", pady=8)
+        self.resultado.pack(anchor="w", pady=4)
+        self.marco_bits.pack(fill="x")
 
     # ---------- Acciones ----------
     def codificar(self):

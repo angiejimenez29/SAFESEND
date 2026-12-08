@@ -85,6 +85,12 @@ def aplicar_estilo(raiz):
     st.map("TRadiobutton", background=[("active", BLANCO)],
            indicatorcolor=[("selected", MORADO), ("!selected", "white")])
 
+    st.configure("TCheckbutton", background=BLANCO, foreground=TEXTO)
+    st.map("TCheckbutton", background=[("active", BLANCO)],
+           indicatorcolor=[("selected", MORADO), ("!selected", "white")])
+    st.configure("Horizontal.TScale", background=MORADO, troughcolor=LILA,
+                 bordercolor=BLANCO, lightcolor=MORADO, darkcolor=MORADO)
+
     # botones
     st.element_create("boton", "image", img["boton"], ("disabled", img["boton3"]),
                       ("active", img["boton2"]), border=9, sticky="nsew")

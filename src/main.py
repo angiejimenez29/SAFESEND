@@ -62,7 +62,6 @@ class VistaCifrado(ttk.Frame):
 
         ttk.Label(self, text="Texto:").pack(anchor="w")
         marco, self.entrada = caja_texto(self, height=3, width=60, font=("Segoe UI", 12))
-        self.entrada.insert("1.0", "Nota final: 18")
         marco.pack(anchor="w")
 
         botones = ttk.Frame(self)
@@ -110,7 +109,6 @@ class VistaFlujo(ttk.Frame):
         fila.pack(anchor="w", pady=(8, 0))
         ttk.Label(fila, text="Mensaje:").pack(side="left")
         self.entrada = ttk.Entry(fila, width=36)
-        self.entrada.insert(0, "Hola Angie")
         self.entrada.pack(side="left", padx=6)
 
         self.selector = SelectorMetodo(self)
@@ -128,7 +126,7 @@ class VistaFlujo(ttk.Frame):
 
         ttk.Button(self, text="Enviar mensaje", command=self.enviar).pack(anchor="w", pady=8)
 
-        marco, self.texto = caja_texto(self, height=16, width=90, font=("Consolas", 11),
+        marco, self.texto = caja_texto(self, height=10, width=90, font=("Consolas", 11),
                                        wrap="word", state="disabled")
         self.texto.tag_config("titulo", font=("Segoe UI", 11, "bold"))
         self.texto.tag_config("error", background=COLOR_ERROR)
@@ -210,21 +208,30 @@ class VistaFlujo(ttk.Frame):
                                   foreground=ROJO)
 
 
+def centrar(ventana, ancho, alto):
+    # tamaño fijo (sin pasarse de la pantalla) y en el centro
+    ancho = min(ancho, ventana.winfo_screenwidth() - 40)
+    alto = min(alto, ventana.winfo_screenheight() - 100)
+    x = (ventana.winfo_screenwidth() - ancho) // 2
+    y = max((ventana.winfo_screenheight() - alto) // 2 - 30, 0)
+    ventana.geometry(f"{ancho}x{alto}+{x}+{y}")
+
+
 def main():
     raiz = tk.Tk()
     raiz.title("Envío seguro y confiable de mensajes")
-    raiz.geometry("940x900")
+    centrar(raiz, 960, 720)
     aplicar_estilo(raiz)
 
-    cabecera = tk.Frame(raiz, bg=LILA, pady=16)
+    cabecera = tk.Frame(raiz, bg=LILA, pady=6)
     cabecera.pack(fill="x")
     tk.Label(cabecera, text="Envío seguro y confiable de mensajes", bg=LILA,
-             fg=LILA_OSCURO, font=("Segoe UI", 24, "bold")).pack()
+             fg=LILA_OSCURO, font=("Segoe UI", 17, "bold")).pack()
     tk.Label(cabecera, text="Matemática Discreta  ·  Valery y Angie", bg=LILA,
-             fg=TEXTO, font=("Segoe UI", 12)).pack()
+             fg=TEXTO, font=("Segoe UI", 10)).pack()
 
     pestanas = ttk.Notebook(raiz)
-    pestanas.pack(fill="both", expand=True, padx=16, pady=(12, 16))
+    pestanas.pack(fill="both", expand=True, padx=12, pady=(8, 10))
     for Vista, nombre in [(partial(VistaChat, crear_selector=SelectorMetodo), "Chat"),
                           (VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)"),
                           (VistaFlujo, "Flujo completo")]:

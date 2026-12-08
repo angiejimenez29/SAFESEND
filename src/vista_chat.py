@@ -3,7 +3,9 @@ import tkinter as tk
 from tkinter import ttk
 
 import chat_logica
-from estilo import LILA, LILA_OSCURO, ROJO, VERDE, caja_texto
+from estilo import BORDE, FONDO, LILA_OSCURO, ROJO, TEXTO, VERDE, caja_texto
+
+GRIS = "#e9e9eb"  # burbuja del que está a la izquierda
 
 
 class VistaChat(ttk.Frame):
@@ -14,19 +16,18 @@ class VistaChat(ttk.Frame):
         self._construir(crear_selector)
 
     def _construir(self, crear_selector):
-        ttk.Label(self, text="Chat seguro", font=("Segoe UI", 18, "bold")).pack(anchor="w")
-        ttk.Label(self, text="Ana y Beto comparten la clave. El espía no la conoce.").pack(anchor="w")
+        arriba = ttk.Frame(self)
+        arriba.pack(fill="x")
+        self.selector = crear_selector(arriba)
+        self.selector.pack(anchor="w")
 
-        self.selector = crear_selector(self)
-        self.selector.pack(anchor="w", pady=6)
-
-        canal = ttk.Frame(self)
-        canal.pack(anchor="w")
+        canal = ttk.Frame(arriba)
+        canal.pack(anchor="w", pady=(6, 0))
         ttk.Label(canal, text="Mala señal:").pack(side="left")
         self.ruido = tk.DoubleVar(value=2.0)
         ttk.Scale(canal, from_=0, to=8, variable=self.ruido, length=180,
                   command=lambda _: self._mostrar_ruido()).pack(side="left", padx=6)
-        self.etiqueta_ruido = ttk.Label(canal, width=18)
+        self.etiqueta_ruido = ttk.Label(canal, width=14)
         self.etiqueta_ruido.pack(side="left")
         self.usar_hamming = tk.BooleanVar(value=True)
         ttk.Checkbutton(canal, text="Proteger con Hamming",
@@ -34,34 +35,36 @@ class VistaChat(ttk.Frame):
         self._mostrar_ruido()
 
         cuerpo = ttk.Frame(self)
-        cuerpo.pack(fill="both", expand=True, pady=8)
+        cuerpo.pack(fill="both", expand=True, pady=(8, 0))
 
         # ----- conversación -----
         izq = ttk.Frame(cuerpo)
         izq.pack(side="left", fill="both", expand=True)
-        marco, self.chat = caja_texto(izq, height=16, width=48, wrap="word",
-                                      state="disabled", font=("Segoe UI", 12))
-        marco.pack(fill="both", expand=True)
-        self.chat.tag_config("Ana", justify="left", background=LILA,
-                             lmargin1=4, lmargin2=4, rmargin=70)
-        self.chat.tag_config("Beto", justify="right", background="#d7efdc",
-                             lmargin1=70, lmargin2=70, rmargin=4)
-        self.chat.tag_config("pie_Ana", justify="left", font=("Segoe UI", 9))
-        self.chat.tag_config("pie_Beto", justify="right", font=("Segoe UI", 9))
+        self.aviso = ttk.Label(izq, text="", foreground=ROJO)
+        self.aviso.pack(side="bottom", anchor="w")
 
         envio = ttk.Frame(izq)
-        envio.pack(fill="x", pady=(8, 0))
+        envio.pack(side="bottom", fill="x")
+        ttk.Label(envio, text="Escribe:").pack(side="left")
         self.quien = tk.StringVar(value="Ana")
         for nombre in ("Ana", "Beto"):
             ttk.Radiobutton(envio, text=nombre, value=nombre,
-                            variable=self.quien).pack(side="left")
-        self.entrada = ttk.Entry(envio, width=26)
+                            variable=self.quien).pack(side="left", padx=2)
+        ttk.Button(envio, text="Enviar", command=self.enviar).pack(side="right")
+        self.entrada = ttk.Entry(envio, width=20)
         self.entrada.pack(side="left", padx=6, fill="x", expand=True)
         self.entrada.bind("<Return>", lambda _: self.enviar())
-        ttk.Button(envio, text="Enviar", command=self.enviar).pack(side="left")
 
-        self.aviso = ttk.Label(izq, text="", foreground=ROJO)
-        self.aviso.pack(anchor="w")
+        telefono = tk.Frame(izq, bg="white", highlightthickness=1,
+                            highlightbackground=BORDE)
+        telefono.pack(fill="both", expand=True, pady=(0, 8))
+        tk.Label(telefono, text="Ana  ⇄  Beto", bg=FONDO, fg=TEXTO, pady=6,
+                 font=("Segoe UI", 11, "bold")).pack(fill="x")
+        self.chat = tk.Canvas(telefono, bg="white", width=540, height=360,
+                              highlightthickness=0)
+        self.chat.pack(fill="both", expand=True)
+        self.chat.bind("<Configure>", lambda _: self._redibujar())
+        self.chat.bind("<MouseWheel>", self._rueda)
 
         # ----- espía -----
         der = ttk.LabelFrame(cuerpo, padding=10)
@@ -107,9 +110,9 @@ class VistaChat(ttk.Frame):
             self.aviso.config(text="Clave inválida: César usa un número y Vigenère una palabra.")
             return
         self.aviso.config(text="")
-        info.update(metodo=metodo, clave=clave)
+        info.update(metodo=metodo, clave=clave, quien=self.quien.get())
         self.mensajes.append(info)
-        self._agregar_burbuja(len(self.mensajes) - 1, self.quien.get(), info)
+        self._redibujar()
         self.entrada.delete(0, "end")
 
         self.interceptado = info
@@ -118,25 +121,58 @@ class VistaChat(ttk.Frame):
         self.veredicto.config(text="")
         self.btn_hackear.config(state="normal")
 
-    def _agregar_burbuja(self, i, quien, info):
-        otro = "Beto" if quien == "Ana" else "Ana"
-        if info["final"] == info["original"]:
-            estado = f"✓ llegó bien a {otro}"
-        else:
-            estado = f"✗ llegó dañado a {otro}"
-        enlace = f"ver{i}"
+    # ---------- burbujas ----------
+    def _rueda(self, evento):
+        if self.chat.yview() != (0.0, 1.0):
+            self.chat.yview_scroll(-1 if evento.delta > 0 else 1, "units")
+
+    def _rectangulo_redondo(self, x1, y1, x2, y2, r, color):
+        puntos = [x1 + r, y1, x1 + r, y1, x2 - r, y1, x2 - r, y1, x2, y1,
+                  x2, y1 + r, x2, y1 + r, x2, y2 - r, x2, y2 - r, x2, y2,
+                  x2 - r, y2, x2 - r, y2, x1 + r, y2, x1 + r, y2, x1, y2,
+                  x1, y2 - r, x1, y2 - r, x1, y1 + r, x1, y1 + r, x1, y1]
+        return self.chat.create_polygon(puntos, smooth=True, fill=color, outline="")
+
+    def _redibujar(self):
         c = self.chat
-        c.config(state="normal")
-        c.insert("end", f" {quien}: {info['final']} \n", quien)
-        c.insert("end", f"{estado}  ·  ", f"pie_{quien}")
-        c.insert("end", "ver qué pasó", (f"pie_{quien}", enlace))
-        c.insert("end", "\n\n", f"pie_{quien}")
-        c.tag_config(enlace, underline=True, foreground=LILA_OSCURO)
+        c.delete("all")
+        ancho = c.winfo_width()
+        if ancho < 50:  # la ventana todavía no se dibuja
+            ancho = int(c.cget("width"))
+        y = 10
+        for i, info in enumerate(self.mensajes):
+            y = self._burbuja(i, info, y, ancho)
+        c.config(scrollregion=(0, 0, ancho, max(y, c.winfo_height())))
+        c.yview_moveto(1.0)
+
+    def _burbuja(self, i, info, y, ancho):
+        c = self.chat
+        mia = info["quien"] == "Ana"  # Ana a la derecha, Beto a la izquierda
+        color, letra = (LILA_OSCURO, "white") if mia else (GRIS, "#111111")
+        ancla = "ne" if mia else "nw"
+        x = ancho - 22 if mia else 22
+
+        c.create_text(x, y, text=info["quien"], anchor=ancla, fill="#8e8e93",
+                      font=("Segoe UI", 8))
+        texto = c.create_text(x, y + 25, text=info["final"], anchor=ancla, fill=letra,
+                              width=int(ancho * 0.65), font=("Segoe UI", 12))
+        x1, y1, x2, y2 = c.bbox(texto)
+        fondo = self._rectangulo_redondo(x1 - 12, y1 - 7, x2 + 12, y2 + 7, 18, color)
+        c.tag_lower(fondo, texto)
+
+        bien = info["final"] == info["original"]
+        estado = "Entregado" if bien else "Llegó dañado"
+        pie = y2 + 11
+        borde = ancho - 12 if mia else 12
+        enlace = c.create_text(borde, pie, text="ver qué pasó", anchor=ancla,
+                               fill=LILA_OSCURO, font=("Segoe UI", 8, "underline"))
+        ex1, _, ex2, ey2 = c.bbox(enlace)
+        c.create_text(ex1 - 6 if mia else ex2 + 6, pie, text=estado, anchor=ancla,
+                      fill="#8e8e93" if bien else ROJO, font=("Segoe UI", 8, "bold"))
         c.tag_bind(enlace, "<Button-1>", lambda _: self.ver_detalle(i))
         c.tag_bind(enlace, "<Enter>", lambda _: c.config(cursor="hand2"))
         c.tag_bind(enlace, "<Leave>", lambda _: c.config(cursor=""))
-        c.config(state="disabled")
-        c.see("end")
+        return ey2 + 12
 
     def texto_detalle(self, info):
         modo = "con Hamming" if info["usar_hamming"] else "sin Hamming"
