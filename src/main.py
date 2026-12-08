@@ -1,9 +1,10 @@
 """Ventana principal del proyecto (Valery).
 
-Junta las tres partes en pestañas: cifrado, Hamming (de Angie) y el flujo completo.
+Junta las partes en pestañas: chat seguro, cifrado, Hamming (de Angie) y el flujo completo.
 Se ejecuta con: py src/main.py
 """
 import tkinter as tk
+from functools import partial
 from tkinter import ttk
 
 import cifrado
@@ -11,6 +12,7 @@ import hamming
 import ruido
 from estilo import (FONDO, LILA, LILA_OSCURO, TEXTO, VERDE, ROJO, Tarjeta,
                     aplicar_estilo, caja_texto)
+from vista_chat import VistaChat
 from vista_hamming import VistaHamming, COLOR_ERROR, COLOR_CORREGIDO
 
 
@@ -223,7 +225,8 @@ def main():
 
     pestanas = ttk.Notebook(raiz)
     pestanas.pack(fill="both", expand=True, padx=16, pady=(12, 16))
-    for Vista, nombre in [(VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)"),
+    for Vista, nombre in [(partial(VistaChat, crear_selector=SelectorMetodo), "Chat"),
+                          (VistaCifrado, "Cifrado"), (VistaHamming, "Hamming(7,4)"),
                           (VistaFlujo, "Flujo completo")]:
         fondo = tk.Frame(pestanas, bg=FONDO)
         tarjeta = Tarjeta(fondo)
